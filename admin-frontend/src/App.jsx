@@ -20,6 +20,7 @@ export default function App() {
   useEffect(() => {
     loadCategories();
   }, []);
+
   const handleNavigation = (tab) => {
     setActiveTab(tab);
     setIsMobileMenuOpen(false);
@@ -60,7 +61,10 @@ export default function App() {
       <main className="main-content">
         <div className="content-wrapper">
           {activeTab === "createCategory" && (
-            <CreateCategory loadCategories={loadCategories} />
+            <CreateCategory
+              loadCategories={loadCategories}
+              categories={categories}
+            />
           )}
           {activeTab === "addProduct" && <AddProduct categories={categories} />}
           {activeTab === "searchProducts" && (
@@ -71,14 +75,31 @@ export default function App() {
     </div>
   );
 }
-function CreateCategory({ loadCategories }) {
+
+function CreateCategory({ loadCategories, categories }) {
   const [name, setName] = useState("");
   const [attributes, setAttributes] = useState([{ name: "", type: "text" }]);
 
   const handleSave = async () => {
+    const trimmedName = name.trim();
+
+    if (!trimmedName) {
+      alert("Please enter a category name.");
+      return;
+    }
+
+    const categoryExists = categories.some(
+      (cat) => cat.name.toLowerCase() === trimmedName.toLowerCase(),
+    );
+
+    if (categoryExists) {
+      alert(`You already have a category named "${trimmedName}"!`);
+      return;
+    }
+
     try {
       await axios.post(`${API_URL}/categories`, {
-        name,
+        name: trimmedName,
         attributes_schema: attributes,
       });
       alert("Category Created Successfully!");
@@ -152,6 +173,7 @@ function CreateCategory({ loadCategories }) {
     </div>
   );
 }
+
 function AddProduct({ categories }) {
   const { register, handleSubmit, reset } = useForm();
   const [selectedCat, setSelectedCat] = useState(null);
@@ -250,6 +272,7 @@ function AddProduct({ categories }) {
     </div>
   );
 }
+
 function SearchProducts({ categories }) {
   const [products, setProducts] = useState([]);
   const [searchTxt, setSearchTxt] = useState("");

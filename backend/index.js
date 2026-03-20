@@ -14,18 +14,31 @@ if (process.env.ELASTIC_URL) {
   esClient = new Client({ node: process.env.ELASTIC_URL });
   console.log("Elasticsearch client initialized");
 }
+
 app.post("/api/categories", async (req, res) => {
   try {
     const { name, attributes_schema } = req.body;
+    const trimmedName = name.trim();
+
+    const existingCategory = await pool.query(
+      "SELECT * FROM categories WHERE LOWER(name) = LOWER($1)",
+      [trimmedName],
+    );
+
+    if (existingCategory.rows.length > 0) {
+      return res.status(400).json({ error: "Category already exists" });
+    }
+
     const result = await pool.query(
       "INSERT INTO categories (name, attributes_schema) VALUES ($1, $2) RETURNING *",
-      [name, JSON.stringify(attributes_schema)],
+      [trimmedName, JSON.stringify(attributes_schema)],
     );
     res.status(201).json(result.rows[0]);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
+
 app.get("/api/categories", async (req, res) => {
   try {
     const result = await pool.query(
@@ -36,6 +49,7 @@ app.get("/api/categories", async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
 app.post("/api/products", async (req, res) => {
   try {
     const { category_id, name, description, attributes } = req.body;
@@ -57,6 +71,7 @@ app.post("/api/products", async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+
 app.get("/api/products", async (req, res) => {
   try {
     const { category_id, search } = req.query;
